@@ -1,0 +1,145 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Plan {
+  FREE
+  PLUS
+  LIFETIME
+}
+
+enum Category {
+  VEHICLE
+  ELECTRONICS
+  APPLIANCE
+  FURNITURE
+  TOOL
+  BICYCLE
+  CAMERA
+  OTHER
+}
+
+enum ItemStatus {
+  ACTIVE
+  SOLD
+  ARCHIVED
+}
+
+enum TaskCategory {
+  REGISTRATION
+  MAINTENANCE
+  INSPECTION
+  RECALL
+  OTHER
+}
+
+enum DocumentKind {
+  RECEIPT
+  WARRANTY
+  MANUAL
+  PHOTO
+  OTHER
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  plan         Plan     @default(FREE)
+  createdAt    DateTime @default(now())
+  items        Item[]
+}
+
+model Item {
+  id             String     @id @default(cuid())
+  userId         String
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  category       Category
+  brand          String?
+  model          String?
+  serialNumber   String?
+  purchaseDate   DateTime?
+  purchasePrice  Float?
+  retailer       String?
+  photoUrl       String?
+  currentMileage Int?
+  notes          String?
+  status         ItemStatus @default(ACTIVE)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  warranties     Warranty[]
+  tasks          OwnershipTask[]
+  documents      Document[]
+  timelineEvents TimelineEvent[]
+
+  @@index([userId])
+}
+
+model Warranty {
+  id                String    @id @default(cuid())
+  itemId            String
+  item              Item      @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  provider          String?
+  coverageSummary   String?
+  exclusions        String?
+  claimInstructions String?
+  startDate         DateTime?
+  expirationDate    DateTime?
+  source            String    @default("manual")
+  createdAt         DateTime  @default(now())
+
+  @@index([itemId])
+}
+
+model OwnershipTask {
+  id              String       @id @default(cuid())
+  itemId          String
+  item            Item         @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  title           String
+  category        TaskCategory
+  dueDate         DateTime?
+  dueMileage      Int?
+  intervalDays    Int?
+  intervalMiles   Int?
+  lastDoneDate    DateTime?
+  lastDoneMileage Int?
+  completedAt     DateTime?
+  notes           String?
+  createdAt       DateTime     @default(now())
+
+  @@index([itemId])
+}
+
+model Document {
+  id            String       @id @default(cuid())
+  itemId        String
+  item          Item         @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  kind          DocumentKind
+  fileUrl       String
+  originalName  String?
+  extractedJson String?
+  uploadedAt    DateTime     @default(now())
+
+  @@index([itemId])
+}
+
+model TimelineEvent {
+  id          String   @id @default(cuid())
+  itemId      String
+  item        Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  kind        String
+  title       String
+  description String?
+  occurredAt  DateTime
+  createdAt   DateTime @default(now())
+
+  @@index([itemId])
+}
